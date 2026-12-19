@@ -29,7 +29,7 @@
     "size": "s-1vcpu-2gb"
   },
   "apps": {
-    "build": "1.24.1",
+    "build": "1.25.0",
     "contactEmail": "graham.otte@gmail.com",
     "contactFirstName": "Graham",
     "contactLastName": "Otte",
@@ -168,7 +168,7 @@
       },
       "android": {}
     },
-    "version": "1.24.1",
-    "whatsNew": "Fixes playback failing with an authorization error on newer Jellyfin servers when changing audio, subtitles, or quality, or when Freya converts a video Apple can't play directly."
+    "version": "1.25.0",
+    "whatsNew": "Freya Player now fits iPhone Duo. Open, the inner display gets a roomier layout with more posters per row, and everything adjusts as you open or close your phone. Half folded, item pages keep their artwork and buttons clear of the fold."
   }
 }
