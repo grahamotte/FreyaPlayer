@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct ProviderPickerView: View {
+    @CurrentPlatformLayout private var layout
+
     var body: some View {
         VStack(spacing: AppTheme.Spacing.xxLarge) {
             VStack(spacing: AppTheme.Spacing.large) {
@@ -21,13 +23,19 @@ struct ProviderPickerView: View {
                 }
             }
 
-            if PlatformMetadata.isPhone {
+            if layout.isCompact {
                 VStack(spacing: AppTheme.Spacing.medium) {
                     serviceButtons
                 }
             } else {
-                HStack(spacing: AppTheme.Spacing.xLarge) {
-                    serviceButtons
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AppTheme.Spacing.xLarge) {
+                        serviceButtons
+                    }
+
+                    VStack(spacing: AppTheme.Spacing.medium) {
+                        serviceButtons
+                    }
                 }
             }
 
@@ -36,14 +44,14 @@ struct ProviderPickerView: View {
             }
             .buttonStyle(.glass)
         }
-        .padding(PlatformMetadata.pageGutter)
+        .padding(layout.pageGutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ArtworkLitBackground(url: nil, fallback: .brand))
     }
 
     private var logoSize: CGFloat {
         if PlatformMetadata.isTV { return 240 }
-        return PlatformMetadata.isPhone ? 150 : 200
+        return layout.isCompact ? 150 : 200
     }
 
     private var serviceButtons: some View {
@@ -67,14 +75,14 @@ struct ProviderPickerView: View {
     }
 
     private var serviceButtonWidth: CGFloat {
-        PlatformMetadata.isPhone ? 220 : 340
+        layout.isCompact ? 220 : 340
     }
 
     private var serviceButtonHeight: CGFloat {
-        PlatformMetadata.isPhone ? 72 : 120
+        layout.isCompact ? 72 : 120
     }
 
     private var serviceLogoSize: CGFloat {
-        PlatformMetadata.isPhone ? 28 : 40
+        layout.isCompact ? 28 : 40
     }
 }

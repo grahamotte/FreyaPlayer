@@ -31,6 +31,7 @@ struct MediaView<Actions: View, Below: View>: View {
     let below: Below
     @State private var isShowingDetails = false
     @State private var detailScrollOffset: CGFloat = 0
+    @CurrentPlatformLayout private var layout
 
     init(
         model: AppModel,
@@ -46,12 +47,13 @@ struct MediaView<Actions: View, Below: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let metrics = MediaViewMetrics.current
+            let metrics = MediaViewMetrics.current(layout: layout)
+            let fold = fold(in: proxy)
 
-            if usesPortraitLayout(proxy) {
-                portraitLayout(proxy: proxy, metrics: metrics)
+            if usesPortraitLayout(proxy, fold: fold) {
+                portraitLayout(proxy: proxy, metrics: metrics, fold: fold)
             } else {
-                splitLayout(proxy: proxy, metrics: metrics)
+                splitLayout(proxy: proxy, metrics: metrics, fold: fold)
             }
         }
         .background {
@@ -74,20 +76,34 @@ struct MediaView<Actions: View, Below: View>: View {
         PlatformMetadata.isTV && Below.self == EmptyView.self
     }
 
-    private func usesPortraitLayout(_ proxy: GeometryProxy) -> Bool {
-        !PlatformMetadata.isTV && proxy.size.height > proxy.size.width
+    private func fold(in proxy: GeometryProxy) -> ScreenFold? {
+        guard #available(iOS 27.1, tvOS 27.1, *) else { return nil }
+        let division = proxy.reservedRegions(kind: .division).first(where: \.isActive)?.frame
+        return ScreenFold(division: division, in: proxy.size)
     }
 
-    private func portraitLayout(proxy: GeometryProxy, metrics: MediaViewMetrics) -> some View {
+    private func usesPortraitLayout(_ proxy: GeometryProxy, fold: ScreenFold?) -> Bool {
+        switch fold {
+        case .horizontal:
+            return true
+        case .vertical:
+            return false
+        case nil:
+            return !PlatformMetadata.isTV && proxy.size.height > proxy.size.width
+        }
+    }
+
+    private func portraitLayout(proxy: GeometryProxy, metrics: MediaViewMetrics, fold: ScreenFold?) -> some View {
         let metrics = metrics.balancedPanelPadding
         let availableWidth = proxy.size.width - (metrics.horizontalPadding * 2)
         let synopsisWidth = availableWidth - metrics.panelHorizontalPadding
-        let fade = min(max(detailScrollOffset / 160, 0), 1)
+        let foldDivision: CGRect? = if case .horizontal(let division) = fold { division } else { nil }
+        let fade = foldDivision == nil ? min(max(detailScrollOffset / 160, 0), 1) : 0
         let fadeOpacity = Double(fade)
-        let artworkSectionHeight = proxy.size.height * 0.38
+        let artworkSectionHeight = foldDivision?.minY ?? proxy.size.height * 0.38
         let artworkBounds = CGSize(
             width: availableWidth,
-            height: max(artworkSectionHeight - metrics.topPadding, 1)
+            height: max(artworkSectionHeight - metrics.topPadding - (foldDivision == nil ? 0 : metrics.artworkSpacing), 1)
         )
         let artworkSize = data.artworkStyle.fittedSize(in: artworkBounds)
 
@@ -115,12 +131,13 @@ struct MediaView<Actions: View, Below: View>: View {
                 Spacer(minLength: 0)
             }
             .frame(height: artworkSectionHeight)
+            .padding(.bottom, foldDivision?.height ?? 0)
 
             detailsPanel(
                 width: availableWidth,
                 synopsisWidth: synopsisWidth,
                 metrics: metrics,
-                tracksOffset: true
+                tracksOffset: foldDivision == nil
             )
         }
         .padding(.horizontal, metrics.horizontalPadding)
@@ -128,11 +145,15 @@ struct MediaView<Actions: View, Below: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func splitLayout(proxy: GeometryProxy, metrics: MediaViewMetrics) -> some View {
+    private func splitLayout(proxy: GeometryProxy, metrics: MediaViewMetrics, fold: ScreenFold?) -> some View {
         let availableWidth = proxy.size.width - (metrics.horizontalPadding * 2) - metrics.artworkSpacing
         let artworkFraction: CGFloat = centersContent && data.artworkStyle == .landscape ? 0.5 : 0.38
-        let detailWidth = availableWidth * (1 - artworkFraction)
-        let artworkWidth = availableWidth * artworkFraction
+        let foldDivision: CGRect? = if case .vertical(let division) = fold { division } else { nil }
+        let artworkSpacing = foldDivision.map { $0.width + metrics.artworkSpacing } ?? metrics.artworkSpacing
+        let detailWidth = foldDivision.map { $0.minX - metrics.horizontalPadding - metrics.artworkSpacing / 2 }
+            ?? availableWidth * (1 - artworkFraction)
+        let artworkWidth = foldDivision.map { proxy.size.width - $0.maxX - metrics.horizontalPadding - metrics.artworkSpacing / 2 }
+            ?? availableWidth * artworkFraction
         let synopsisWidth = min(detailWidth - metrics.panelHorizontalPadding, 980)
         let artworkTopInset = centersContent ? 0 : metrics.panelVerticalPadding + AppTheme.Spacing.xSmall
         let artworkBounds = CGSize(
@@ -141,7 +162,7 @@ struct MediaView<Actions: View, Below: View>: View {
         )
         let artworkSize = data.artworkStyle.fittedSize(in: artworkBounds)
 
-        return HStack(spacing: metrics.artworkSpacing) {
+        return HStack(spacing: artworkSpacing) {
             detailsPanel(
                 width: detailWidth,
                 synopsisWidth: synopsisWidth,
@@ -348,11 +369,12 @@ private struct FullItemDetailsView: View {
     let backdropURL: URL?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedItemID: String?
+    @CurrentPlatformLayout private var layout
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = FullScreenLayout(size: proxy.size)
-            let contentWidth = layout.contentWidth(maximum: PlatformMetadata.isTV ? 1600 : 1040)
+            let screenLayout = FullScreenLayout(size: proxy.size)
+            let contentWidth = screenLayout.contentWidth(maximum: PlatformMetadata.isTV ? 1600 : 1040)
 
             ZStack {
                 MediaBackdropView(artworkURL: artworkURL, backdropURL: backdropURL)
@@ -381,8 +403,8 @@ private struct FullItemDetailsView: View {
                         }
                     }
                     .frame(width: contentWidth, alignment: .leading)
-                    .padding(.top, layout.controlTopPadding)
-                    .padding(.bottom, layout.contentBottomPadding)
+                    .padding(.top, screenLayout.controlTopPadding)
+                    .padding(.bottom, screenLayout.contentBottomPadding)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .tvOSFocusSection()
                 }
@@ -506,7 +528,7 @@ private struct FullItemDetailsView: View {
     }
 
     private func detailColumns(availableWidth: CGFloat) -> [GridItem] {
-        let preferredMinimum: CGFloat = PlatformMetadata.isTV ? 360 : (PlatformMetadata.isPhone ? 220 : 280)
+        let preferredMinimum: CGFloat = PlatformMetadata.isTV ? 360 : (layout.isCompact ? 220 : 280)
         let minimum = min(preferredMinimum, max(availableWidth, 1))
         return [GridItem(.adaptive(minimum: minimum), spacing: gridSpacing, alignment: .top)]
     }
@@ -516,7 +538,7 @@ private struct FullItemDetailsView: View {
     }
 
     private var sectionSpacing: CGFloat {
-        PlatformMetadata.pageSectionSpacing
+        layout.pageSectionSpacing
     }
 
     private var gridSpacing: CGFloat {
@@ -623,7 +645,7 @@ private struct MediaViewMetrics {
         )
     }
 
-    static let current: MediaViewMetrics = {
+    static func current(layout: PlatformLayout) -> MediaViewMetrics {
         if PlatformMetadata.isTV {
             return MediaViewMetrics(
                 horizontalPadding: 72,
@@ -648,9 +670,9 @@ private struct MediaViewMetrics {
                 headerOffset: 18
             )
         }
-        if PlatformMetadata.isPhone {
+        if layout.isCompact {
             return MediaViewMetrics(
-                horizontalPadding: PlatformMetadata.pageGutter,
+                horizontalPadding: layout.pageGutter,
                 verticalPadding: AppTheme.Spacing.medium,
                 artworkSpacing: AppTheme.Spacing.large,
                 panelLeadingPadding: 0,
@@ -670,7 +692,7 @@ private struct MediaViewMetrics {
             contentSpacing: 24,
             headerOffset: 0
         )
-    }()
+    }
 }
 
 private struct MediaDetailTextButtonStyle: ButtonStyle {

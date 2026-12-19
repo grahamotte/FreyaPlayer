@@ -32,31 +32,8 @@ enum PlatformMetadata {
         #endif
     }()
 
-    static var pageGutter: CGFloat {
-        if isTV { return AppTheme.Spacing.xxLarge }
-        return isPhone ? AppTheme.Spacing.medium : 20
-    }
-
     static var controlSpacing: CGFloat {
         isTV ? AppTheme.Spacing.large : AppTheme.Spacing.small
-    }
-
-    static var panelPadding: CGFloat {
-        isPhone ? AppTheme.Spacing.medium : AppTheme.Spacing.large
-    }
-
-    static var pageSectionSpacing: CGFloat {
-        if isTV { return AppTheme.Spacing.xxLarge }
-        return isPhone ? AppTheme.Spacing.large : AppTheme.Spacing.xLarge
-    }
-
-    static var shelfSpacing: CGFloat {
-        isPhone ? AppTheme.Spacing.small : AppTheme.Spacing.medium
-    }
-
-    static var tileSpacing: CGFloat {
-        if isTV { return AppTheme.Spacing.xxLarge }
-        return isPhone ? AppTheme.Spacing.small : AppTheme.Spacing.medium
     }
 
     static var tileTitleSpacing: CGFloat {
@@ -68,13 +45,7 @@ enum PlatformMetadata {
     }
 
     static var pageTitleSize: CGFloat {
-        if isTV { return 64 }
-        return isPhone ? 38 : 52
-    }
-
-    static var itemTitleSize: CGFloat {
-        if isTV { return 58 }
-        return isPhone ? 28 : 38
+        isTV ? 64 : 52
     }
 
     static var uiPageTitleFont: UIFont {
@@ -151,11 +122,6 @@ extension PlatformMetadata {
         #endif
     }
 
-    static var readableFormWidth: CGFloat? {
-        if isTV { return 1200 }
-        return isPhone ? nil : 760
-    }
-
     static func focusableRowModifier<Content: View>(_ content: Content) -> some View {
         #if os(tvOS)
         return content.modifier(FocusableRow())
@@ -225,6 +191,48 @@ extension PlatformMetadata {
         #else
         return content
         #endif
+    }
+}
+
+extension PlatformLayout {
+    var pageGutter: CGFloat {
+        if PlatformMetadata.isTV { return AppTheme.Spacing.xxLarge }
+        return isCompact ? AppTheme.Spacing.medium : 20
+    }
+
+    var pageSectionSpacing: CGFloat {
+        if PlatformMetadata.isTV { return AppTheme.Spacing.xxLarge }
+        return isCompact ? AppTheme.Spacing.large : AppTheme.Spacing.xLarge
+    }
+
+    var shelfSpacing: CGFloat {
+        isCompact ? AppTheme.Spacing.small : AppTheme.Spacing.medium
+    }
+
+    var tileSpacing: CGFloat {
+        if PlatformMetadata.isTV { return AppTheme.Spacing.xxLarge }
+        return isCompact ? AppTheme.Spacing.small : AppTheme.Spacing.medium
+    }
+
+    var itemTitleSize: CGFloat {
+        if PlatformMetadata.isTV { return 58 }
+        return isCompact ? 28 : 38
+    }
+
+    var readableFormWidth: CGFloat? {
+        if PlatformMetadata.isTV { return 1200 }
+        return isCompact ? nil : 760
+    }
+}
+
+@propertyWrapper
+struct CurrentPlatformLayout: DynamicProperty {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var wrappedValue: PlatformLayout {
+        guard !PlatformMetadata.isTV, !PlatformMetadata.isMac else { return .regular }
+        return PlatformLayout(horizontalSizeClass: horizontalSizeClass, verticalSizeClass: verticalSizeClass)
     }
 }
 

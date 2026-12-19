@@ -2,6 +2,7 @@ import Fuse
 import SwiftUI
 
 struct ServerSearchPage: View {
+    @CurrentPlatformLayout private var layout
     @StateObject private var search: ServerTitleSearch
     @FocusState private var isSearchFieldFocused: Bool
 
@@ -75,7 +76,7 @@ struct ServerSearchPage: View {
     }
 
     private var contentHorizontalPadding: CGFloat {
-        PlatformMetadata.pageGutter
+        layout.pageGutter
     }
 
     private func highlightedTitle(for result: ServerTitleSearch.Result) -> Text {

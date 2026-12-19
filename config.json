@@ -74,6 +74,30 @@
               "path": "apps/screenshots/ios-iphone-2.png"
             },
             {
+              "displayType": "APP_IPHONE_DUO",
+              "path": "apps/screenshots/ios-iphone-duo-outer-1.png"
+            },
+            {
+              "displayType": "APP_IPHONE_DUO",
+              "path": "apps/screenshots/ios-iphone-duo-outer-2.png"
+            },
+            {
+              "displayType": "APP_IPHONE_DUO",
+              "path": "apps/screenshots/ios-iphone-duo-outer-3.png"
+            },
+            {
+              "displayType": "APP_IPHONE_DUO",
+              "path": "apps/screenshots/ios-iphone-duo-inner-1.png"
+            },
+            {
+              "displayType": "APP_IPHONE_DUO",
+              "path": "apps/screenshots/ios-iphone-duo-inner-2.png"
+            },
+            {
+              "displayType": "APP_IPHONE_DUO",
+              "path": "apps/screenshots/ios-iphone-duo-inner-3.png"
+            },
+            {
               "displayType": "APP_IPAD_PRO_3GEN_129",
               "path": "apps/screenshots/ios-ipad-1.png"
             },

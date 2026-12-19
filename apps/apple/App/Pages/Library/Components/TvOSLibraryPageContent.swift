@@ -480,9 +480,9 @@ private final class LibraryPageCollectionViewController: UIViewController, UICol
 
     private func makeLayout() -> UICollectionViewLayout {
         let style = tileStyle
-        let horizontalInset = PlatformMetadata.pageGutter
-        let interItemSpacing = PlatformMetadata.tileSpacing
-        let lineSpacing = PlatformMetadata.pageSectionSpacing
+        let horizontalInset = PlatformLayout.regular.pageGutter
+        let interItemSpacing = PlatformLayout.regular.tileSpacing
+        let lineSpacing = PlatformLayout.regular.pageSectionSpacing
 
         let titleFont = PlatformMetadata.uiPageTitleFont
         let titleHeight = ceil(titleFont.lineHeight)
@@ -614,13 +614,13 @@ private final class LibraryPageHeaderView: UICollectionReusableView {
         addSubview(watchButtonHostView)
 
         NSLayoutConstraint.activate([
-            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PlatformMetadata.pageGutter),
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PlatformLayout.regular.pageGutter),
             titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.xxLarge),
 
-            countLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PlatformMetadata.pageGutter),
+            countLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PlatformLayout.regular.pageGutter),
             countLabel.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
 
-            filterButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PlatformMetadata.pageGutter),
+            filterButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: PlatformLayout.regular.pageGutter),
             filterButton.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: AppTheme.Spacing.large),
 
             sortButton.leadingAnchor.constraint(equalTo: filterButton.trailingAnchor, constant: PlatformMetadata.controlSpacing),
@@ -633,7 +633,7 @@ private final class LibraryPageHeaderView: UICollectionReusableView {
             shuffleButtonHostView.heightAnchor.constraint(equalTo: filterButton.heightAnchor),
 
             watchButtonHostView.leadingAnchor.constraint(equalTo: shuffleButtonHostView.trailingAnchor, constant: PlatformMetadata.controlSpacing),
-            watchButtonHostView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PlatformMetadata.pageGutter),
+            watchButtonHostView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -PlatformLayout.regular.pageGutter),
             watchButtonHostView.centerYAnchor.constraint(equalTo: filterButton.centerYAnchor),
             watchButtonHostView.heightAnchor.constraint(equalTo: filterButton.heightAnchor),
 

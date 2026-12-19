@@ -6,16 +6,17 @@ struct LibrariesPage: View {
     @ObservedObject private var cache: LibraryCache
     @ObservedObject private var refreshTracker: RefreshTracker
     @StateObject private var light = AmbientLight()
+    @CurrentPlatformLayout private var layout
     @State private var isRefreshing = false
     @State private var preferenceRevision = 0
     let server: ConnectedServer
     @Binding var path: [AppRoute]
     private let defaultsDidChange = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
 
-    private var pagePadding: CGFloat { PlatformMetadata.pageGutter }
-    private var sectionSpacing: CGFloat { PlatformMetadata.pageSectionSpacing }
-    private var shelfSpacing: CGFloat { PlatformMetadata.shelfSpacing }
-    private var cardSpacing: CGFloat { PlatformMetadata.tileSpacing }
+    private var pagePadding: CGFloat { layout.pageGutter }
+    private var sectionSpacing: CGFloat { layout.pageSectionSpacing }
+    private var shelfSpacing: CGFloat { layout.shelfSpacing }
+    private var cardSpacing: CGFloat { layout.tileSpacing }
 
     init(model: AppModel, server: ConnectedServer, path: Binding<[AppRoute]>) {
         self.model = model
@@ -116,8 +117,8 @@ struct LibrariesPage: View {
     private func shelfView(_ shelf: LibrariesHomeProjection.Shelf) -> some View {
         let style = shelf.artworkStyle
         let cardWidth: CGFloat = style == .poster
-            ? (PlatformMetadata.isPhone ? 128 : 176)
-            : (PlatformMetadata.isPhone ? 240 : 300)
+            ? (layout.isCompact ? 128 : 176)
+            : (layout.isCompact ? 240 : 300)
 
         return VStack(alignment: .leading, spacing: shelfSpacing) {
             NavigationLink(value: shelf.libraryRoute) {
