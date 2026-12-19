@@ -18,7 +18,7 @@ extension View {
     }
 
     func itemTitleFont() -> some View {
-        modifier(ScaledTitleFont(size: PlatformMetadata.itemTitleSize, relativeTo: .title))
+        modifier(ItemTitleFont())
     }
 
     func macWindowChrome() -> some View {
@@ -26,8 +26,7 @@ extension View {
     }
 
     func readableFormWidth() -> some View {
-        frame(maxWidth: PlatformMetadata.readableFormWidth)
-            .frame(maxWidth: .infinity)
+        modifier(ReadableFormWidth())
             .tvOSScrollClipDisabled()
     }
 
@@ -47,6 +46,24 @@ extension View {
         #else
         tint(AppTheme.primaryText)
         #endif
+    }
+}
+
+private struct ItemTitleFont: ViewModifier {
+    @CurrentPlatformLayout private var layout
+
+    func body(content: Content) -> some View {
+        content.modifier(ScaledTitleFont(size: layout.itemTitleSize, relativeTo: .title))
+    }
+}
+
+private struct ReadableFormWidth: ViewModifier {
+    @CurrentPlatformLayout private var layout
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: layout.readableFormWidth)
+            .frame(maxWidth: .infinity)
     }
 }
 

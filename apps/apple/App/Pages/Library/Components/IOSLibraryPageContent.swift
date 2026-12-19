@@ -6,6 +6,7 @@ struct IOSLibraryPageContent: View {
 
     @StateObject private var state: LibraryPageState
     @StateObject private var light = AmbientLight()
+    @CurrentPlatformLayout private var layout
     private let defaultsDidChange = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
 
     init(model: AppModel, library: LibraryReference) {
@@ -65,13 +66,13 @@ struct IOSLibraryPageContent: View {
         }
     }
 
-    private var contentPadding: CGFloat { PlatformMetadata.pageGutter }
-    private var contentSpacing: CGFloat { PlatformMetadata.pageSectionSpacing }
-    private var gridSpacing: CGFloat { PlatformMetadata.tileSpacing }
-    private var rowSpacing: CGFloat { PlatformMetadata.pageSectionSpacing }
+    private var contentPadding: CGFloat { layout.pageGutter }
+    private var contentSpacing: CGFloat { layout.pageSectionSpacing }
+    private var gridSpacing: CGFloat { layout.tileSpacing }
+    private var rowSpacing: CGFloat { layout.pageSectionSpacing }
 
     private var columns: [GridItem] {
-        if PlatformMetadata.isPhone {
+        if layout.isCompact {
             let count = tileArtworkStyle == .poster ? 3 : 2
             return Array(repeating: GridItem(.flexible(), spacing: gridSpacing, alignment: .top), count: count)
         }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct JellyfinSetupContent: View {
+    @CurrentPlatformLayout private var layout
     @ObservedObject var model: AppModel
     @State private var serverProtocol = ServerProtocol.https
     @State private var address = ""
@@ -128,7 +129,7 @@ struct JellyfinSetupContent: View {
             .disabled(!canConnect)
         }
         .frame(maxWidth: 1000, alignment: .leading)
-        .padding(PlatformMetadata.pageGutter)
+        .padding(layout.pageGutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ArtworkLitBackground(url: nil, fallback: .brand))
     }

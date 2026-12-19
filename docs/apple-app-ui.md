@@ -66,7 +66,7 @@ Playback can start from four places. Every one of them runs through the same `Me
 Every browsing screen sits in an ambient room lit by artwork (`AmbientBackdrop`, see Signature below). Setup, settings, and About use the gold-tinted brand palette or the neutral one.
 
 ### Provider Picker (`Pages/Setup/Components/ProviderPickerView.swift`)
-The Freya logo, the title "Freya Player", a one-line prompt, two glass provider buttons (Jellyfin first, Plex second), and an About button, all on the gold brand glow. The provider buttons stack on iPhone and sit side by side elsewhere.
+The Freya logo, the title "Freya Player", a one-line prompt, two glass provider buttons (Jellyfin first, Plex second), and an About button, all on the gold brand glow. The provider buttons stack on compact layouts and sit side by side elsewhere when they fit.
 
 ### Jellyfin Setup (`JellyfinSetupContent.swift`)
 On iOS and Mac, a grouped `Form`: a Server section (protocol, address, port), an Account section (username, password), and a Connect row whose footer shows any failure. On tvOS, the FP-3 layout: protocol, address, and port on one row; username and password as standalone system fields; and a gold Connect button. Return moves focus to the next field on both. The system back button cancels.
@@ -83,16 +83,16 @@ The server name is the page title. One horizontal shelf per visible library, fil
 ### Library Grid (`Pages/Library/Components/`)
 The library title and count (the system title and subtitle on iOS/Mac), separate Filter (All/Unseen) and Sort (Title/Date Added/Duration, then ascending or descending) menus (toolbar buttons on iOS/Mac, glass pills on tvOS), then Play All and a Seen menu. Below that is a grid of posters. State and persistence live in `LibraryPageState`, which both platforms share.
 
-- iOS/Mac: a SwiftUI `LazyVGrid` of `PosterTile`s, with 3 posters or 2 wide on iPhone and adaptive columns elsewhere. Skeleton tiles show while loading, and `ContentUnavailableView` shows when the grid is empty.
+- iOS/Mac: a SwiftUI `LazyVGrid` of `PosterTile`s, with 3 posters or 2 wide on compact layouts and adaptive columns elsewhere. Skeleton tiles show while loading, and `ContentUnavailableView` shows when the grid is empty.
 - tvOS: `TvOSLibraryPageContent`, a UIKit collection view of `PosterCell`s (4 posters or 3 wide) with captions always showing, glass `GlassMenuButton`s, a hosted SwiftUI Play All and Seen button, and an index bar whose titles depend on the sort.
 
 ### Item Detail (`Components/MediaView.swift`)
 One layout serves every item kind. `MediaView(model:data:actions:below:)` takes the action buttons and an optional section below them, such as a seasons or episodes list.
 
-- On landscape and tvOS, details sit on the left (62%) and artwork on the right (38%). On portrait iPhone and iPad, artwork sits on top and fades as the details scroll.
+- On landscape and tvOS, details sit on the left (62%) and artwork on the right (38%). On portrait screens, artwork sits on top and fades as the details scroll. On a half-folded iPhone Duo, the fold splits the page instead: details on one side of it and artwork on the other, or artwork above it and the scrolling details below.
 - The background is `ArtworkLitBackground` for the item's artwork, plus a faint blurred backdrop.
 - Content, in order: the title, a facts line (year · rating · runtime), the synopsis (selecting it opens full details), and the action row. The row holds the caller's actions plus a circular Details button. In-progress items also show a gold time-left bar.
-- Movie, episode, and other actions: a gold Play pill ("Resume at 32:18", shortened to "Resume" on iPhone), plus circular glass Play Options and Seen buttons. Long-pressing Play also opens Play Options.
+- Movie, episode, and other actions: a gold Play pill ("Resume at 32:18", shortened to "Resume" on compact layouts), plus circular glass Play Options and Seen buttons. Long-pressing Play also opens Play Options.
 - Series and season actions: a gold Play All pill and a Seen menu. Below them, `ItemChildListSection` shows `MediaRow`s for seasons or numbered episodes and auto-focuses the next unwatched one.
 - On tvOS the header (title through actions) stays pinned, and only the list below scrolls, fading under the header; the rows label themselves, so there is no "Seasons"/"Episodes" heading there. A page with nothing below (movies, episodes) centres its details beside the artwork, and wide artwork takes half the width.
 - Off tvOS the season and episode rows have no card background; spacing separates them.
@@ -125,7 +125,7 @@ A grouped `Form` covering free forever, private by default, open source, the bug
 | Component | Role | Used by |
 | --- | --- | --- |
 | `AppTheme` | Color (including the `accent` Freya Gold), spacing, and radius tokens; the `focusSurface` and `MediaSurfaceButtonStyle` helpers | Everything |
-| `PlatformMetadata` (`Libraries/`) | Per-idiom fonts, gutters, spacing, title sizes, and `controlContentSide`; platform modifiers; the `PlatformLibrary(ies)PageContent` switches | Everything |
+| `PlatformMetadata` (`Libraries/`) | Per-platform fonts and `controlContentSide`; the `PlatformLayout` gutters, spacing, and title sizes; platform modifiers; the `PlatformLibrary(ies)PageContent` switches | Everything |
 | `PlatformViewShims` | `pageTitleFont()` and `itemTitleFont()` (Dynamic Type), `glassIconButton()`, `glassPillLabel()`, `playActionStyle()`, `formBackdrop()`, `readableFormWidth()`, `tvOSFocusSection()`, `tvOSFocusableRow()` | Pages and controls |
 | `AmbientBackdrop`, `AmbientLight`, `AmbientPalette`, `ArtworkLitBackground` | The artwork-lit room (see Signature) | Every page |
 | `AmbientMeshBackground`, `ArtworkPalette` | The animated mesh; color extraction from artwork | `AmbientBackdrop` |
@@ -148,6 +148,12 @@ A grouped `Form` covering free forever, private by default, open source, the bug
 
 Controls use system Liquid Glass. Primary actions (Play, Play All on series and seasons, tvOS Connect) use `playActionStyle()`: `.glassProminent` in Freya Gold with a dark label. Everything else uses `.glass`, with `glassIconButton()` for circles and `glassPillLabel()` so pills match circle height. tvOS UIKit uses `UIButton.Configuration.glass()`.
 
+## Compact and Regular Layouts
+
+Off tvOS and Mac, layout follows the screen, not the device. `@CurrentPlatformLayout` reads the size classes, and a layout is compact when either one is compact. Gutters, spacing, title sizes, grid columns, tile and thumbnail sizes, the provider buttons, the Play label, and Play Options all follow it, so they update as a window resizes or an iPhone Duo opens and closes. An ordinary iPhone is compact in both orientations, and an iPad or the open Duo's inner display is regular. Use `PlatformMetadata.isPhone` only where the device itself matters, such as `deviceName`. tvOS UIKit code uses `PlatformLayout.regular`.
+
+`ScreenFold` reads the Duo's active fold from `reservedRegions(kind: .division)` (iOS 27.1). Item pages keep their artwork, text, and buttons off it. Scrolling content may pass over the fold.
+
 ## Platform Split
 
 | Surface | iOS / iPadOS / Mac | tvOS |
@@ -160,7 +166,7 @@ Controls use system Liquid Glass. Primary actions (Play, Play All on series and 
 | Item header | Scrolls with its list | Pinned; only the list scrolls |
 | Sign-in form | Grouped `Form` | Standalone system fields (FP-3 layout) |
 | Quick actions | `.contextMenu` | `UIAlertController` opened by a long press of Select |
-| Play Options | `.sheet`, or a custom full-screen card on iPhone | `.sheet` |
+| Play Options | `.sheet`, fitted to its content on compact layouts | `.sheet` |
 
 Tiles exist twice: `PosterTile` in SwiftUI and `PosterCell` in tvOS UIKit. Both use the same `ArtworkImageLoader`, `WatchProgressBadge`, `MediaArtworkStyle`, `PlatformMetadata` type, and `AppTheme` tokens, so a visual change belongs in those shared pieces first.
 

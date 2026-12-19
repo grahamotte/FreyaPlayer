@@ -6,6 +6,7 @@ struct MediaRow: View {
     var position: Int?
     var showsSynopsis = true
     var usesUniformThumbnail = false
+    @CurrentPlatformLayout private var layout
 
     private var style: MediaArtworkStyle {
         item.kind.artworkStyle
@@ -32,7 +33,7 @@ struct MediaRow: View {
                     Text(synopsis)
                         .font(PlatformMetadata.isTV ? .callout : .subheadline)
                         .foregroundStyle(AppTheme.secondaryText)
-                        .lineLimit(PlatformMetadata.isPhone ? 2 : 3)
+                        .lineLimit(layout.isCompact ? 2 : 3)
                         .multilineTextAlignment(.leading)
                         .padding(.top, AppTheme.Spacing.xxSmall)
                 }
@@ -57,7 +58,7 @@ struct MediaRow: View {
             isWatched: item.isWatched,
             cornerRadius: AppTheme.Radius.thumbnail
         )
-        .frame(width: Self.thumbnailWidth(for: thumbnailStyle))
+        .frame(width: thumbnailWidth(for: thumbnailStyle))
         .zoomSource(id: item.id, cornerRadius: AppTheme.Radius.thumbnail)
     }
 
@@ -78,14 +79,14 @@ struct MediaRow: View {
         return value.isEmpty ? nil : value
     }
 
-    private static func thumbnailWidth(for style: MediaArtworkStyle) -> CGFloat {
+    private func thumbnailWidth(for style: MediaArtworkStyle) -> CGFloat {
         switch style {
         case .poster:
             if PlatformMetadata.isTV { return 104 }
-            return PlatformMetadata.isPhone ? 72 : 96
+            return layout.isCompact ? 72 : 96
         case .landscape:
             if PlatformMetadata.isTV { return 260 }
-            return PlatformMetadata.isPhone ? 136 : 200
+            return layout.isCompact ? 136 : 200
         }
     }
 }

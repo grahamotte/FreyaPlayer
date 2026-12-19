@@ -106,7 +106,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         collectionView.remembersLastFocusedIndexPath = true
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.contentInsetAdjustmentBehavior = .never
-        collectionView.contentInset = .init(top: AppTheme.Spacing.small, left: 0, bottom: PlatformMetadata.pageGutter, right: 0)
+        collectionView.contentInset = .init(top: AppTheme.Spacing.small, left: 0, bottom: PlatformLayout.regular.pageGutter, right: 0)
         collectionView.insetsLayoutMarginsFromSafeArea = false
         collectionView.layoutMargins = .zero
 
@@ -136,7 +136,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            searchFocusGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: PlatformMetadata.pageGutter),
+            searchFocusGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: PlatformLayout.regular.pageGutter),
             searchFocusGuide.topAnchor.constraint(equalTo: view.topAnchor),
             searchFocusGuide.widthAnchor.constraint(equalToConstant: 480),
             searchFocusGuide.heightAnchor.constraint(equalToConstant: 184)
@@ -348,7 +348,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
     }
 
     private func makeLayout() -> UICollectionViewLayout {
-        let horizontalInset = PlatformMetadata.pageGutter
+        let horizontalInset = PlatformLayout.regular.pageGutter
         let configuration = UICollectionViewCompositionalLayoutConfiguration()
         configuration.contentInsetsReference = .none
         configuration.interSectionSpacing = AppTheme.Spacing.xxLarge
@@ -376,7 +376,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
                 let item = NSCollectionLayoutItem(layoutSize: itemSize)
                 let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize, subitems: [item])
                 let layoutSection = NSCollectionLayoutSection(group: group)
-                layoutSection.interGroupSpacing = PlatformMetadata.tileSpacing
+                layoutSection.interGroupSpacing = PlatformLayout.regular.tileSpacing
                 layoutSection.orthogonalScrollingBehavior = .continuousGroupLeadingBoundary
                 layoutSection.contentInsets = .init(top: AppTheme.Spacing.xLarge, leading: horizontalInset, bottom: 0, trailing: horizontalInset)
 
@@ -893,7 +893,7 @@ private final class LibrariesSectionFooterView: UICollectionReusableView {
 
 private final class LibrariesServerHeaderView: UICollectionReusableView {
     static let reuseIdentifier = "LibrariesServerHeaderView"
-    private let horizontalInset = PlatformMetadata.pageGutter
+    private let horizontalInset = PlatformLayout.regular.pageGutter
     private let label = UILabel()
     private let searchButton = UIButton()
     private var onSearch: (() -> Void)?
@@ -997,7 +997,7 @@ private extension MediaArtworkStyle {
     }
 
     func shelfCellSize(for availableWidth: CGFloat) -> CGSize {
-        let spacing = PlatformMetadata.tileSpacing
+        let spacing = PlatformLayout.regular.tileSpacing
         let width = floor((availableWidth - (spacing * (shelfColumns - 1))) / shelfColumns)
         let height = floor(width / aspectRatio)
         return CGSize(width: width, height: height)

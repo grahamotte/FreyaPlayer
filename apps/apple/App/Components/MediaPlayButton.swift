@@ -7,6 +7,7 @@ struct MediaPlayButton: View {
     let id: MediaPlaybackID
 
     @StateObject private var session: MediaPlaybackSession
+    @CurrentPlatformLayout private var layout
     @FocusState private var isPlayFocused: Bool
 
     @State private var isLoadingOptions = false
@@ -101,7 +102,7 @@ struct MediaPlayButton: View {
     }
 
     private var playLabel: String {
-        guard PlatformMetadata.isPhone else { return item.playButtonTitle }
+        guard layout.isCompact else { return item.playButtonTitle }
         return item.hasResume ? "Resume" : "Play"
     }
 
@@ -249,6 +250,7 @@ struct MediaPlayButton: View {
 }
 
 private struct PlaybackDialogModifier: ViewModifier {
+    @CurrentPlatformLayout private var layout
     @Binding var isPresented: Bool
     let isLoading: Bool
     let isOffline: Bool
@@ -268,24 +270,20 @@ private struct PlaybackDialogModifier: ViewModifier {
 
     @State private var sheetHeight: CGFloat = 520
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if PlatformMetadata.isPhone {
-            content
-                .sheet(isPresented: $isPresented) {
+        content
+            .sheet(isPresented: $isPresented) {
+                if layout.isCompact {
                     playbackDialog
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, AppTheme.Spacing.small)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
                         .presentationDetents([.height(sheetHeight)])
                         .presentationDragIndicator(.visible)
-                }
-        } else {
-            content
-                .sheet(isPresented: $isPresented) {
+                } else {
                     playbackDialog
                 }
-        }
+            }
     }
 
     private var playbackDialog: some View {
@@ -303,6 +301,7 @@ private struct PlaybackDialogModifier: ViewModifier {
             draftAudioID: $draftAudioID,
             draftSubtitleID: $draftSubtitleID,
             playTitle: playTitle,
+            isCompact: layout.isCompact,
             onClose: onClose,
             onPlay: onPlay
         )
@@ -323,6 +322,7 @@ private struct PlaybackOptionsDialog: View {
     @Binding var draftAudioID: String?
     @Binding var draftSubtitleID: String?
     let playTitle: String
+    let isCompact: Bool
     let onClose: () -> Void
     let onPlay: () -> Void
 
@@ -418,7 +418,7 @@ private struct PlaybackOptionsDialog: View {
             }
         }
         .padding(AppTheme.Spacing.xLarge)
-        .frame(width: dialogWidth)
+        .frame(idealWidth: dialogWidth, maxWidth: dialogWidth)
         .presentationSizing(.fitted)
         .task {
             isPlayFocused = true
@@ -469,7 +469,7 @@ private struct PlaybackOptionsDialog: View {
 #if os(tvOS)
         720
 #else
-        PlatformMetadata.isPhone ? nil : 640
+        isCompact ? nil : 640
 #endif
     }
 
