@@ -4,7 +4,9 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   --font-serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --color-floor: #0a0d12;
+  --font-display: var(--font-serif);
+  --container-site: 72rem;
+  --color-page: #0a0d12;
   --color-room: #14171f;
   --color-card: rgb(255 255 255 / 0.05);
   --color-line: rgb(255 255 255 / 0.1);
@@ -19,13 +21,13 @@
   color-scheme: dark;
   font-family: var(--font-sans);
   color: var(--color-ink);
-  background: var(--color-floor);
+  background: var(--color-page);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 body {
-  background: radial-gradient(120% 60rem at 50% -10rem, #1d1a14 0%, var(--color-room) 45%, var(--color-floor) 100%) no-repeat;
+  background: radial-gradient(120% 60rem at 50% -10rem, #1d1a14 0%, var(--color-room) 45%, var(--color-page) 100%) no-repeat;
 }
 
 ::selection {
@@ -64,8 +66,16 @@ a:hover {
   filter: blur(40px);
 }
 
+.brand {
+  font-family: var(--font-sans);
+}
+
+.brand img {
+  border-radius: 7px;
+}
+
 .prose-policy h1 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 2.25rem;
   font-weight: 600;
   letter-spacing: -0.01em;

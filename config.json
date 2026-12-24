@@ -12,7 +12,33 @@
   "site": {
     "title": "Freya Player",
     "description": "A native Apple video player for personal Plex and Jellyfin libraries",
-    "themeColor": "oklch(0 0 0)"
+    "themeColor": "#14171f",
+    "appLayout": true,
+    "image": "/og.jpg",
+    "appStoreId": "6761883699",
+    "footerNote": "Free forever. Open source under the MIT license.",
+    "footerLinks": [
+      {
+        "label": "App Store",
+        "url": "https://apps.apple.com/us/app/freya-player/id6761883699"
+      },
+      {
+        "label": "Source",
+        "url": "https://github.com/grahamotte/FreyaPlayer"
+      },
+      {
+        "label": "Releases",
+        "url": "https://github.com/grahamotte/FreyaPlayer/releases"
+      },
+      {
+        "label": "Issues",
+        "url": "https://github.com/grahamotte/FreyaPlayer/issues"
+      },
+      {
+        "label": "Privacy",
+        "url": "/privacy"
+      }
+    ]
   },
   "subdomains": [
     {
