@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://freyaplayer.com/sitemap.xml

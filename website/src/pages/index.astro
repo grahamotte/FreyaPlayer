@@ -2,9 +2,10 @@
 import config from "../../../config.json";
 import InstallCommand from "../components/InstallCommand.astro";
 import Layout from "../layouts/Layout.astro";
-import { appStoreUrl, install } from "../site";
+import { repoUrl } from "../lib/repo";
 
-const repoUrl = config.apps.marketingUrl;
+const appStoreUrl = `https://apps.apple.com/us/app/freya-player/id${config.site.appStoreId}`;
+const install = "brew install grahamotte/tap/freya-player";
 
 const playback = [
   {
@@ -185,7 +186,7 @@ const promises = [
         <div>
           <h2 class="font-serif text-[1.5rem] font-semibold">Give it a try</h2>
           <p class="mt-1 text-ink-2">
-            On a Mac, you can also use Homebrew, or grab a build from <a href={`${repoUrl}/releases`} class="underline">GitHub</a>.
+            On a Mac, you can also use Homebrew, or grab a build from <a href={`${repoUrl(config.githubRepo)}/releases`} class="underline">GitHub</a>.
           </p>
         </div>
       </div>
@@ -193,7 +194,7 @@ const promises = [
         <a href={appStoreUrl} class="inline-block shrink-0 rounded-[10px]">
           <img src="/app-store-badge.svg" alt="Download on the App Store" width="150" height="50" class="h-[50px] w-auto" loading="lazy" />
         </a>
-        <InstallCommand command={install} class="bg-floor" />
+        <InstallCommand command={install} class="bg-page" />
       </div>
     </div>
   </section>
