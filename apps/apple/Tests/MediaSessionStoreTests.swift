@@ -22,6 +22,18 @@ final class MediaSessionStoreTests: XCTestCase {
         XCTAssertNil(store.librarySortOrderRawValue(for: library))
     }
 
+    func testContinueWatchingIsShownUntilTurnedOff() {
+        let defaults = MemoryDefaultsStore()
+        let store = MediaSessionStore(defaults: defaults)
+        XCTAssertTrue(store.showsContinueWatching)
+
+        store.showsContinueWatching = false
+        XCTAssertFalse(MediaSessionStore(defaults: defaults).showsContinueWatching)
+
+        store.showsContinueWatching = true
+        XCTAssertTrue(store.showsContinueWatching)
+    }
+
     func testScopesServerPreferencesByProviderAndServer() {
         let store = MediaSessionStore(defaults: MemoryDefaultsStore())
         store.setLibraryOrder(["b", "a"], providerID: .plex, serverID: "one")

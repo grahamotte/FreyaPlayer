@@ -91,6 +91,16 @@ final class MediaItemTests: XCTestCase {
         XCTAssertNil(reset.resumeOffsetMilliseconds)
     }
 
+    func testPlaybackProgressRecordsWhenTheItemWasLastPlayed() {
+        let item = makeMediaItem(durationMilliseconds: 100_000, resumeOffsetMilliseconds: 10_000, lastPlayedAt: 50)
+        let date = Date(timeIntervalSince1970: 500)
+
+        XCTAssertEqual(item.applyingPlaybackProgress(time: 20_000, duration: nil, at: date).lastPlayedAt, 500)
+        XCTAssertEqual(item.applyingPlaybackProgress(time: 10_000, duration: nil, at: date).lastPlayedAt, 50)
+        XCTAssertEqual(item.applyingPlaybackProgress(time: 0, duration: nil, at: date).lastPlayedAt, 50)
+        XCTAssertEqual(item.settingWatchStatus(true).withAddedAt(1).withReleasedAt(1).lastPlayedAt, 50)
+    }
+
     func testStoppedPlexPlaybackUsesDefaultPlayedThreshold() {
         let item = makeMediaItem(durationMilliseconds: 100_000)
         let belowThreshold = item.applyingPlaybackProgress(time: 89_000, duration: nil, isStopped: true)
@@ -189,7 +199,9 @@ func makeMediaItem(
     durationMilliseconds: Int? = 60_000,
     isWatched: Bool = false,
     progress: Double? = nil,
-    resumeOffsetMilliseconds: Int? = nil
+    resumeOffsetMilliseconds: Int? = nil,
+    lastPlayedAt: Int? = nil,
+    artwork: MediaArtworkSet? = nil
 ) -> MediaItem {
     MediaItem(
         providerID: providerID,
@@ -207,13 +219,14 @@ func makeMediaItem(
         isWatched: isWatched,
         progress: progress,
         resumeOffsetMilliseconds: resumeOffsetMilliseconds,
-        artwork: MediaArtworkSet(
+        artwork: artwork ?? MediaArtworkSet(
             posterURL: URL(string: "https://example.com/poster"),
             thumbnailURL: URL(string: "https://example.com/thumbnail"),
             landscapeURL: URL(string: "https://example.com/landscape"),
             backdropURL: URL(string: "https://example.com/backdrop")
         ),
-        detailSections: nil
+        detailSections: nil,
+        lastPlayedAt: lastPlayedAt
     )
 }
 

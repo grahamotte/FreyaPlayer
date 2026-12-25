@@ -44,6 +44,7 @@ struct MediaItem: Hashable, Identifiable, Codable {
     let resumeOffsetMilliseconds: Int?
     let artwork: MediaArtworkSet
     let detailSections: [MediaItemDetailSection]?
+    var lastPlayedAt: Int? = nil
 
     var playbackID: MediaPlaybackID? {
         guard kind.isPlayable else { return nil }
@@ -145,7 +146,12 @@ struct MediaItem: Hashable, Identifiable, Codable {
         applyingWatchStats(isWatched: isWatched, progress: isWatched ? 1 : nil, resumeOffsetMilliseconds: nil)
     }
 
-    func applyingPlaybackProgress(time: Int, duration: Int?, isStopped: Bool = false) -> MediaItem {
+    func applyingPlaybackProgress(
+        time: Int,
+        duration: Int?,
+        isStopped: Bool = false,
+        at date: Date = Date()
+    ) -> MediaItem {
         guard kind.isPlayable, !isWatched, time >= 0 else { return self }
 
         let playbackDuration = (duration ?? 0) > 0 ? duration : durationMilliseconds
@@ -170,11 +176,15 @@ struct MediaItem: Hashable, Identifiable, Codable {
             }
         }
 
-        return applyingWatchStats(
+        var updated = applyingWatchStats(
             isWatched: false,
             progress: playbackProgress,
             resumeOffsetMilliseconds: time > 0 ? time : nil
         )
+        if time > 0, time != resumeOffsetMilliseconds {
+            updated.lastPlayedAt = Int(date.timeIntervalSince1970)
+        }
+        return updated
     }
 
     func applyingWatchStats(
@@ -199,7 +209,8 @@ struct MediaItem: Hashable, Identifiable, Codable {
             progress: progress,
             resumeOffsetMilliseconds: resumeOffsetMilliseconds,
             artwork: artwork,
-            detailSections: detailSections
+            detailSections: detailSections,
+            lastPlayedAt: lastPlayedAt
         )
     }
 
@@ -221,7 +232,8 @@ struct MediaItem: Hashable, Identifiable, Codable {
             progress: progress,
             resumeOffsetMilliseconds: resumeOffsetMilliseconds,
             artwork: artwork,
-            detailSections: detailSections
+            detailSections: detailSections,
+            lastPlayedAt: lastPlayedAt
         )
     }
 
@@ -243,7 +255,8 @@ struct MediaItem: Hashable, Identifiable, Codable {
             progress: progress,
             resumeOffsetMilliseconds: resumeOffsetMilliseconds,
             artwork: artwork,
-            detailSections: detailSections
+            detailSections: detailSections,
+            lastPlayedAt: lastPlayedAt
         )
     }
 

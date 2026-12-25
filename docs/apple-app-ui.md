@@ -75,10 +75,10 @@ On iOS and Mac, a grouped `Form`: a Server section (protocol, address, port), an
 A privacy-notice alert appears first ("Before You Use Plex"). After that, a grouped `Form` shows the link-code flow ("Visit plex.tv/link in a browser and enter this code") and a Connect With Plex or Try Again row. Its state follows `connectionState`.
 
 ### Libraries Home (`Pages/Libraries/Components/`)
-The server name is the page title. One horizontal shelf per visible library, filled from `LibrariesHomeProjection` (shared by both platforms). The room is lit by the lead artwork, or by whatever is focused or hovered.
+The server name is the page title. A Continue Watching shelf comes first: started movies, episodes, and other videos from every visible library, most recently played first, up to 20 (`ContinueWatching.swift`). It is built from `LibraryCache`, hides itself when empty, and can be turned off in Manage. Its tiles are wide, name the show for episodes, and show the time left; it has no Open Library tile or chevron. Below it is one horizontal shelf per visible library, filled from `LibrariesHomeProjection` (shared by both platforms). The room is lit by the lead artwork, or by whatever is focused or hovered.
 
 - iOS/Mac: `LibrariesPage.iOSLayout` in SwiftUI. The server name is the system large title (inline on Mac), with Search and More (Refresh, Manage, About) toolbar buttons and a spinner while refreshing. Each shelf starts with an `OpenLibraryTile` captioned with the library's item count, and its chevron title also opens the library. `PosterTile`s show a title and subtitle. Pull to refresh works on iPhone and iPad. Empty shelves show skeleton tiles while loading and the empty message afterward.
-- tvOS: `TvOSLibrariesPageContent`, a UIKit compositional collection view built from `PosterCell`s. The focused poster shows its title beneath it. Each shelf starts with an Open Library tile, which takes initial focus and lights the room with that shelf's lead artwork. A glass Search button sits in the header, and glass Refresh, Manage, and About buttons sit at the bottom. Shelf column counts are fixed (6 posters, 4 wide). Long-pressing Select opens quick actions.
+- tvOS: `TvOSLibrariesPageContent`, a UIKit compositional collection view built from `PosterCell`s. The focused poster shows its title beneath it. Each library shelf starts with an Open Library tile, which lights the room with that shelf's lead artwork. A glass Search button sits in the header, and glass Refresh, Manage, and About buttons sit at the bottom. Shelf column counts are fixed (6 posters, 4 wide). Long-pressing Select opens quick actions.
 
 ### Library Grid (`Pages/Library/Components/`)
 The library title and count (the system title and subtitle on iOS/Mac), separate Filter (All/Unseen) and Sort (Title/Date Added/Duration, then ascending or descending) menus (toolbar buttons on iOS/Mac, glass pills on tvOS), then Play All and a Seen menu. Below that is a grid of posters. State and persistence live in `LibraryPageState`, which both platforms share.
@@ -102,7 +102,7 @@ One layout serves every item kind. `MediaView(model:data:actions:below:)` takes 
 Fuzzy title search over the local cache (`ServerTitleSearch`), shown as `MediaRow`s with the matched part of each title in bold. Every result uses a full-bleed 16:9 thumbnail (`MediaArtworkSet.widescreenURL`) so titles share one edge. The room is lit by the top result. Every platform uses the system `.searchable` field. It sits in the navigation bar on iOS and Mac and gets focus on arrival there.
 
 ### Manage / Settings (`Pages/Settings/Components/`)
-A grouped `Form` (the standard tvOS list on tvOS). Sections: Server (name, address, provider, Deactivate Server… with a confirmation alert), Cache (versions, size, Clear Cache), Libraries (on iOS/Mac a leading drag handle and a Show toggle per library, reordered by dragging the row; on tvOS a Shown/Hidden button and glass up/down arrows), and Playback Capabilities (one section per category). On tvOS the text rows can take focus so the list can scroll, and `tvOSFocusableRow()` lightens the focused row so focus is always visible.
+A grouped `Form` (the standard tvOS list on tvOS). Sections: Server (name, address, provider, Deactivate Server… with a confirmation alert), Cache (versions, size, Clear Cache), Home (Continue Watching: a toggle, or a Shown/Hidden button on tvOS; on by default), Libraries (on iOS/Mac a leading drag handle and a Show toggle per library, reordered by dragging the row; on tvOS a Shown/Hidden button and glass up/down arrows), and Playback Capabilities (one section per category). On tvOS the text rows can take focus so the list can scroll, and `tvOSFocusableRow()` lightens the focused row so focus is always visible.
 
 ### About (`Pages/About/AboutPage.swift`)
 A grouped `Form` covering free forever, private by default, open source, the bug link (a `Link` except on tvOS), and the version number.
@@ -160,7 +160,7 @@ Off tvOS and Mac, layout follows the screen, not the device. `@CurrentPlatformLa
 | --- | --- | --- |
 | Libraries home | SwiftUI `ScrollView` and `PosterTile` | UIKit `LibrariesCollectionViewController` with `PosterCell`; the action row is glass `UIButton`s in non-focusable cells |
 | Library grid | SwiftUI `LazyVGrid` and `PosterTile` | UIKit `LibraryPageCollectionViewController` with `PosterCell`, `GlassMenuButton` |
-| Tile title | Under every tile | Under the focused poster on home; under each tile in the grid |
+| Tile title | Under every tile | Under the focused poster on home, with a subtitle in Continue Watching; under each tile in the grid |
 | Empty shelf | Skeleton while loading, then the message under the shelf | Message in the shelf footer |
 | Open a library | A leading Open Library tile, or the chevron shelf title | A leading Open Library tile |
 | Item header | Scrolls with its list | Pinned; only the list scrolls |

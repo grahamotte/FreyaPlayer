@@ -95,6 +95,7 @@ struct PlexMediaItem: Decodable, Identifiable, Hashable {
     let year: Int?
     let duration: Int?
     let viewOffset: Int?
+    let lastViewedAt: Int?
     let contentRating: String?
     let viewCount: Int?
     let leafCount: Int?
@@ -123,6 +124,7 @@ struct PlexMediaItem: Decodable, Identifiable, Hashable {
         year = try container.decodeLossyIntIfPresent(forKey: .year)
         duration = try container.decodeLossyIntIfPresent(forKey: .duration)
         viewOffset = try container.decodeLossyIntIfPresent(forKey: .viewOffset)
+        lastViewedAt = try container.decodeLossyIntIfPresent(forKey: .lastViewedAt)
         contentRating = try container.decodeLossyStringIfPresent(forKey: .contentRating)
         viewCount = try container.decodeLossyIntIfPresent(forKey: .viewCount)
         leafCount = try container.decodeLossyIntIfPresent(forKey: .leafCount)
@@ -229,6 +231,7 @@ struct PlexMediaItem: Decodable, Identifiable, Hashable {
         case year
         case duration
         case viewOffset
+        case lastViewedAt
         case contentRating
         case viewCount
         case leafCount
@@ -447,7 +450,8 @@ extension PlexMediaItem {
                     height: 1080
                 )
             ),
-            detailSections: mediaDetailSections
+            detailSections: mediaDetailSections,
+            lastPlayedAt: lastViewedAt
         )
     }
 

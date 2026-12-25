@@ -140,6 +140,7 @@ struct JellyfinUserData: Decodable, Hashable {
     let playbackPositionTicks: Int64?
     let playCount: Int?
     let played: Bool?
+    let lastPlayedDate: String?
 
     private enum CodingKeys: String, CodingKey {
         case playedPercentage = "PlayedPercentage"
@@ -147,6 +148,7 @@ struct JellyfinUserData: Decodable, Hashable {
         case playbackPositionTicks = "PlaybackPositionTicks"
         case playCount = "PlayCount"
         case played = "Played"
+        case lastPlayedDate = "LastPlayedDate"
     }
 }
 
@@ -228,7 +230,8 @@ extension JellyfinItem {
     ) -> MediaItem {
         let userData = userData
         let kind = resolvedKind(fallbackKind: fallbackKind)
-        let isWatched = userData?.played == true || (userData?.playCount ?? 0) > 0
+        let isWatched = userData?.played == true
+            || ((userData?.playCount ?? 0) > 0 && (playbackPositionTicks ?? 0) == 0)
         let resumeOffsetMilliseconds = playbackPositionTicks.flatMap { ticks in
             let milliseconds = Int(ticks / 10_000)
             return milliseconds > 0 ? milliseconds : nil
@@ -256,7 +259,8 @@ extension JellyfinItem {
                 landscapeURL: landscapeImageURL(for: kind, baseURL: serverURL, accessToken: accessToken),
                 backdropURL: backdropURL(baseURL: serverURL, accessToken: accessToken)
             ),
-            detailSections: mediaDetailSections
+            detailSections: mediaDetailSections,
+            lastPlayedAt: lastPlayedAtTimestamp
         )
     }
 
@@ -350,6 +354,11 @@ extension JellyfinItem {
     private var addedAtTimestamp: Int? {
         guard let dateCreated else { return nil }
         return JellyfinDateParser.parse(dateCreated).map { Int($0.timeIntervalSince1970) }
+    }
+
+    private var lastPlayedAtTimestamp: Int? {
+        guard let lastPlayedDate = userData?.lastPlayedDate else { return nil }
+        return JellyfinDateParser.parse(lastPlayedDate).map { Int($0.timeIntervalSince1970) }
     }
 
     private var releaseTimestamp: Int? {

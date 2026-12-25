@@ -5,6 +5,7 @@ struct LibrariesHomeProjection {
     let serverName: String
     let manageRoute: AppRoute
     let searchRoute: AppRoute
+    let continueWatching: [ContinueWatchingItem]
     let shelves: [Shelf]
 
     init(
@@ -22,7 +23,11 @@ struct LibrariesHomeProjection {
         serverName = server.serverName
         manageRoute = server.providerID.settingsRoute
         searchRoute = .search(server)
-        shelves = server.libraries.filter { !$0.isHidden }.map { library in
+        let visibleLibraries = server.libraries.filter { !$0.isHidden }
+        continueWatching = store.showsContinueWatching
+            ? cache?.continueWatchingItems(in: visibleLibraries.map(\.id)) ?? []
+            : []
+        shelves = visibleLibraries.map { library in
             let cachedItems = cache?.libraryItems(for: library.id) ?? library.items
             let items = cachedItems.map { cache?.derivedItem($0) ?? $0 }
             let filter = store.libraryFilter(for: library.reference)
