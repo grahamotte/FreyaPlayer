@@ -32,30 +32,32 @@ struct PosterTile: View {
     let item: MediaItem
     let style: MediaArtworkStyle
     var showsAddedAt = false
+    var continueWatching: ContinueWatchingItem?
+    var zoomID: String?
 
     @State private var isHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: PlatformMetadata.tileTitleSpacing) {
             PosterArtwork(
-                url: item.artwork.url(for: style),
+                url: continueWatching.map(\.artworkURL) ?? item.artwork.url(for: style),
                 style: style,
                 progress: item.progress,
                 isWatched: item.isWatched
             )
-            .zoomSource(id: item.id)
+            .zoomSource(id: zoomID ?? item.id)
             .scaleEffect(isHovered ? 1.03 : 1)
             .shadow(color: AppTheme.artworkShadow.opacity(isHovered ? 1 : 0), radius: 18, y: 10)
             .animation(AppTheme.focusAnimation, value: isHovered)
 
             VStack(alignment: .leading, spacing: PlatformMetadata.tileSubtitleSpacing) {
                 MarqueeText(
-                    text: item.title,
+                    text: continueWatching?.title ?? item.title,
                     font: PlatformMetadata.tileTitleFont,
                     isActive: PlatformMetadata.supportsItemTitleHoverMarquee && isHovered
                 )
 
-                if let subtitle = item.libraryTileSubtitle(showsAddedAt: showsAddedAt) {
+                if let subtitle = continueWatching?.subtitle ?? item.libraryTileSubtitle(showsAddedAt: showsAddedAt) {
                     Text(subtitle)
                         .font(PlatformMetadata.labelFont)
                         .foregroundStyle(AppTheme.secondaryText)

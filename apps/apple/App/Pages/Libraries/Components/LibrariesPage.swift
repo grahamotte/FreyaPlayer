@@ -38,11 +38,16 @@ struct LibrariesPage: View {
 
     private var iOSLayout: some View {
         let projection = projection
+        let continueWatchingItemIDs = Set(projection.continueWatching.map(\.item.id))
 
         return ScrollView {
             VStack(alignment: .leading, spacing: sectionSpacing) {
+                if !projection.continueWatching.isEmpty {
+                    continueWatchingShelf(projection.continueWatching)
+                }
+
                 ForEach(projection.shelves) { shelf in
-                    shelfView(shelf)
+                    shelfView(shelf, continueWatchingItemIDs: continueWatchingItemIDs)
                 }
             }
             .padding(.top, AppTheme.Spacing.xSmall)
@@ -114,11 +119,54 @@ struct LibrariesPage: View {
         }
     }
 
-    private func shelfView(_ shelf: LibrariesHomeProjection.Shelf) -> some View {
-        let style = shelf.artworkStyle
-        let cardWidth: CGFloat = style == .poster
+    private func cardWidth(for style: MediaArtworkStyle) -> CGFloat {
+        style == .poster
             ? (layout.isCompact ? 128 : 176)
             : (layout.isCompact ? 240 : 300)
+    }
+
+    private func continueWatchingShelf(_ items: [ContinueWatchingItem]) -> some View {
+        VStack(alignment: .leading, spacing: shelfSpacing) {
+            Text("Continue Watching")
+                .font(PlatformMetadata.sectionTitleFont)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, pagePadding)
+
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: cardSpacing) {
+                    ForEach(items) { entry in
+                        NavigationLink(value: entry.item.route) {
+                            PosterTile(
+                                item: entry.item,
+                                style: ContinueWatchingItem.artworkStyle,
+                                continueWatching: entry
+                            )
+                            .frame(width: cardWidth(for: ContinueWatchingItem.artworkStyle))
+                        }
+                        .buttonStyle(.plain)
+                        .mediaItemQuickActions(model: model, item: entry.item)
+                        .platformHover { isHovered in
+                            if isHovered {
+                                light.light(entry.artworkURL)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, pagePadding)
+                .padding(.vertical, AppTheme.Spacing.xSmall)
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        }
+    }
+
+    private func shelfView(
+        _ shelf: LibrariesHomeProjection.Shelf,
+        continueWatchingItemIDs: Set<String>
+    ) -> some View {
+        let style = shelf.artworkStyle
+        let cardWidth = cardWidth(for: style)
 
         return VStack(alignment: .leading, spacing: shelfSpacing) {
             NavigationLink(value: shelf.libraryRoute) {
@@ -155,8 +203,12 @@ struct LibrariesPage: View {
 
                         ForEach(shelf.previewItems) { item in
                             NavigationLink(value: item.route) {
-                                PosterTile(item: item, style: style)
-                                    .frame(width: cardWidth)
+                                PosterTile(
+                                    item: item,
+                                    style: style,
+                                    zoomID: continueWatchingItemIDs.contains(item.id) ? "\(shelf.id):\(item.id)" : nil
+                                )
+                                .frame(width: cardWidth)
                             }
                             .buttonStyle(.plain)
                             .mediaItemQuickActions(model: model, item: item)
@@ -193,6 +245,9 @@ struct LibrariesPage: View {
     }
 
     private func leadArtworkURL(_ projection: LibrariesHomeProjection) -> URL? {
+        if let entry = projection.continueWatching.first {
+            return entry.artworkURL
+        }
         guard let shelf = projection.shelves.first(where: { !$0.previewItems.isEmpty }),
               let item = shelf.previewItems.first else { return nil }
         return item.artwork.url(for: shelf.artworkStyle)

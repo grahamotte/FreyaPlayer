@@ -274,6 +274,16 @@ final class AppModel: ObservableObject {
         connectionState = .connected(clearedServer)
     }
 
+    // MARK: - Home preferences
+
+    var showsContinueWatching: Bool {
+        get { mediaSessionStore.showsContinueWatching }
+        set {
+            objectWillChange.send()
+            mediaSessionStore.showsContinueWatching = newValue
+        }
+    }
+
     // MARK: - Library reordering / hiding
 
     func moveLibrary(at index: Int, by offset: Int) {

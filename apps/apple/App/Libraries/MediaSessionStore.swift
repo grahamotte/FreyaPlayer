@@ -18,10 +18,16 @@ final class MediaSessionStore {
     private let libraryOrderKeyPrefix = "media.server.library.order"
     private let hiddenLibrariesKeyPrefix = "media.server.library.hidden"
     private let libraryRefreshStartedAtKeyPrefix = "media.server.library.refresh.started.at"
+    private let showsContinueWatchingKey = "media.home.continue.watching"
     private let playbackSettingsKeyPrefix = "media.playback.settings"
 
     init(defaults: any DefaultsStore = UserDefaults.standard) {
         self.defaults = defaults
+    }
+
+    var showsContinueWatching: Bool {
+        get { defaults.object(forKey: showsContinueWatchingKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: showsContinueWatchingKey) }
     }
 
     func libraryFilterRawValue(for library: LibraryReference) -> Int? {

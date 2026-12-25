@@ -336,7 +336,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
     private func configure(_ cell: PosterCell, with item: LibrariesItem) {
         cell.configure(
             title: item.title,
-            subtitle: nil,
+            subtitle: item.subtitle,
             artworkURL: item.artworkURL,
             style: item.style,
             progress: item.progress,
@@ -365,13 +365,13 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             let section = sections[sectionIndex]
 
             switch section.kind {
-            case .library(let style):
+            case .library(let style, let showsSubtitle):
                 let cellSize = style.shelfCellSize(
                     for: environment.container.effectiveContentSize.width - (horizontalInset * 2)
                 )
                 let itemSize = NSCollectionLayoutSize(
                     widthDimension: .absolute(cellSize.width),
-                    heightDimension: .absolute(cellSize.height + PosterCell.captionHeight(showsSubtitle: false))
+                    heightDimension: .absolute(cellSize.height + PosterCell.captionHeight(showsSubtitle: showsSubtitle))
                 )
                 let item = NSCollectionLayoutItem(layoutSize: itemSize)
                 let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize, subitems: [item])
@@ -447,6 +447,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             let openItem = LibrariesItem(
                 id: "\(shelf.id)-open",
                 title: "Open Library",
+                subtitle: nil,
                 artworkURL: nil,
                 progress: nil,
                 isWatched: false,
@@ -461,6 +462,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
                 LibrariesItem(
                     id: item.id,
                     title: item.title,
+                    subtitle: nil,
                     artworkURL: item.artwork.url(for: style),
                     progress: item.progress,
                     isWatched: item.isWatched,
@@ -475,11 +477,36 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             return LibrariesSection(
                 id: shelf.id,
                 title: shelf.title,
-                kind: .library(style),
+                kind: .library(style, showsSubtitle: false),
                 items: [openItem] + mediaItems,
                 emptyMessage: shelf.emptyMessage
             )
         }
+
+        let continueWatchingSections = projection.continueWatching.isEmpty ? [] : [
+            LibrariesSection(
+                id: "continue-watching",
+                title: "Continue Watching",
+                kind: .library(ContinueWatchingItem.artworkStyle, showsSubtitle: true),
+                items: projection.continueWatching.map { entry in
+                    LibrariesItem(
+                        id: entry.id,
+                        title: entry.title,
+                        subtitle: entry.subtitle,
+                        artworkURL: entry.artworkURL,
+                        progress: entry.item.progress,
+                        isWatched: entry.item.isWatched,
+                        mediaItem: entry.item,
+                        route: entry.item.route,
+                        style: ContinueWatchingItem.artworkStyle,
+                        kind: .media,
+                        iconName: ContinueWatchingItem.artworkStyle.placeholderIconName
+                    )
+                },
+                emptyMessage: nil
+            ),
+        ]
+        let shelfSections = continueWatchingSections + librarySections
 
         let manageSection = LibrariesSection(
             id: "manage-server",
@@ -489,6 +516,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
                 LibrariesItem(
                     id: "refresh",
                     title: "Refresh",
+                    subtitle: nil,
                     artworkURL: nil,
                     progress: nil,
                     isWatched: false,
@@ -501,6 +529,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
                 LibrariesItem(
                     id: "manage-server",
                     title: "Manage",
+                    subtitle: nil,
                     artworkURL: nil,
                     progress: nil,
                     isWatched: false,
@@ -513,6 +542,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
                 LibrariesItem(
                     id: "about",
                     title: "About",
+                    subtitle: nil,
                     artworkURL: nil,
                     progress: nil,
                     isWatched: false,
@@ -526,8 +556,8 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             emptyMessage: nil
         )
 
-        prefetchArtwork(for: librarySections)
-        return librarySections + [manageSection]
+        prefetchArtwork(for: shelfSections)
+        return shelfSections + [manageSection]
     }
 
     private func refreshServerHeader() {
@@ -753,13 +783,14 @@ private struct LibrariesSection: Hashable {
 }
 
 private enum LibrariesSectionKind: Hashable {
-    case library(MediaArtworkStyle)
+    case library(MediaArtworkStyle, showsSubtitle: Bool)
     case manage
 }
 
 private struct LibrariesItem: Hashable {
     let id: String
     let title: String
+    let subtitle: String?
     let artworkURL: URL?
     let progress: Double?
     let isWatched: Bool

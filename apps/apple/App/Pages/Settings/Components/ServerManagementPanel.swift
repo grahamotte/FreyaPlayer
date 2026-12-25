@@ -44,6 +44,8 @@ struct ServerManagementPanel: View {
                     }
                 }
 
+                ServerManagementHomeSection(showsContinueWatching: $model.showsContinueWatching)
+
                 ServerManagementLibrariesSection(
                     libraries: server.libraries,
                     onToggleVisibility: { index, isHidden in

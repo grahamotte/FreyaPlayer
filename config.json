@@ -55,7 +55,7 @@
     "size": "s-1vcpu-2gb"
   },
   "apps": {
-    "build": "1.25.0",
+    "build": "1.26.0",
     "contactEmail": "graham.otte@gmail.com",
     "contactFirstName": "Graham",
     "contactLastName": "Otte",
@@ -194,7 +194,7 @@
       },
       "android": {}
     },
-    "version": "1.25.0",
-    "whatsNew": "Freya Player now fits iPhone Duo. Open, the inner display gets a roomier layout with more posters per row, and everything adjusts as you open or close your phone. Half folded, item pages keep their artwork and buttons clear of the fold."
+    "version": "1.26.0",
+    "whatsNew": "Pick up where you left off. Home now starts with Continue Watching: the movies, episodes, and videos you have started, most recent first. You can turn it off in Manage. Also fixes videos started in another Jellyfin app showing as watched."
   }
 }
