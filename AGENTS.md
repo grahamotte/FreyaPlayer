@@ -150,8 +150,7 @@ Freya Player never burns in subtitles.
 
 ### Apple App Design
 
-- Before UI work, read `PRODUCT.md` (product truth), `DESIGN.md` (visual system and confirmed direction), and `docs/apple-app-ui.md` (screens, routes, shared components, platform split, known quirks).
-- Impeccable design skills are installed at the user level, not in this repository. They read `PRODUCT.md` and `DESIGN.md` from the repository root. Keep both current when the product or visual system changes.
+- Before UI work, read `docs/apple-app-ui.md` (screens, routes, shared components, platform split, known quirks).
 
 ### Apple Workflow
 

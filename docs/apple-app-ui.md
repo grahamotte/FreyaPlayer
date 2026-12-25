@@ -1,6 +1,6 @@
 # Apple App UI Map
 
-How the Freya Player interface is put together: screens, navigation, shared components, and where each platform diverges. Read it with [PRODUCT.md](../PRODUCT.md) (who the app is for) and [DESIGN.md](../DESIGN.md) (the visual system). Paths are relative to `apps/apple/App/`.
+How the Freya Player interface is put together: screens, navigation, shared components, and where each platform diverges. Paths are relative to `apps/apple/App/`.
 
 ## App Shell
 
