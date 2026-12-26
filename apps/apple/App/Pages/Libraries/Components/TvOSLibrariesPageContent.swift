@@ -40,7 +40,7 @@ private struct LibrariesCollectionView: UIViewControllerRepresentable {
     }
 }
 
-private final class LibrariesCollectionViewController: UIViewController, UICollectionViewDataSource, UICollectionViewDelegate {
+private final class LibrariesCollectionViewController: UIViewController, UICollectionViewDelegate {
     private static let serverHeaderKind = "LibrariesServerHeader"
 
     private let model: AppModel
@@ -49,7 +49,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
 
     private var server: ConnectedServer
     private var sections: [LibrariesSection] = []
-    private var preferredFocusItemID: String?
+    private var lastFocusedItemID: LibrariesItemID?
     private var prefetchedArtworkURLs: Set<URL> = []
     private var cacheSubscription: AnyCancellable?
     private var defaultsSubscription: AnyCancellable?
@@ -67,6 +67,7 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         frame: .zero,
         collectionViewLayout: makeLayout()
     )
+    private lazy var dataSource = makeDataSource()
 
     init(
         model: AppModel,
@@ -102,7 +103,6 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         collectionView.backgroundColor = .clear
         collectionView.clipsToBounds = false
         collectionView.delegate = self
-        collectionView.dataSource = self
         collectionView.remembersLastFocusedIndexPath = true
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.contentInsetAdjustmentBehavior = .never
@@ -128,6 +128,8 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             withReuseIdentifier: LibrariesServerHeaderView.reuseIdentifier
         )
 
+        dataSource.applySnapshotUsingReloadData(makeSnapshot())
+
         view.addSubview(collectionView)
         view.addLayoutGuide(searchFocusGuide)
 
@@ -145,12 +147,12 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         cacheSubscription = model.libraryCache.snapshotDidChange
             .throttle(for: .milliseconds(250), scheduler: DispatchQueue.main, latest: true)
             .sink { [weak self] _ in
-                self?.rebuildSectionsPreservingScrollPosition()
+                self?.rebuildSections()
             }
 
         defaultsSubscription = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .sink { [weak self] _ in
-                self?.rebuildSectionsPreservingScrollPosition()
+                self?.rebuildSections()
             }
 
         refreshSubscription = model.refreshTracker.$isLibraryRefreshInProgress
@@ -179,9 +181,10 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         }
         if didChangeServerIdentity {
             sections = makeSections(from: server)
-            reloadDataPreservingScrollPosition(false)
+            lastFocusedItemID = nil
+            dataSource.applySnapshotUsingReloadData(makeSnapshot())
         } else if didChangeServer {
-            rebuildSectionsPreservingScrollPosition()
+            rebuildSections()
             refreshServerHeader()
         }
         if didChangeOfflineState {
@@ -189,15 +192,28 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         }
     }
 
-    func numberOfSections(in collectionView: UICollectionView) -> Int {
-        sections.count
+    private func makeDataSource() -> UICollectionViewDiffableDataSource<String, LibrariesItemID> {
+        let dataSource = UICollectionViewDiffableDataSource<String, LibrariesItemID>(
+            collectionView: collectionView
+        ) { [weak self] collectionView, indexPath, _ in
+            self?.cell(in: collectionView, at: indexPath)
+        }
+        dataSource.supplementaryViewProvider = { [weak self] collectionView, kind, indexPath in
+            self?.supplementaryView(in: collectionView, ofKind: kind, at: indexPath)
+        }
+        return dataSource
     }
 
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        sections[section].items.count
+    private func makeSnapshot() -> NSDiffableDataSourceSnapshot<String, LibrariesItemID> {
+        var snapshot = NSDiffableDataSourceSnapshot<String, LibrariesItemID>()
+        for section in sections {
+            snapshot.appendSections([section.id])
+            snapshot.appendItems(section.itemIDs, toSection: section.id)
+        }
+        return snapshot
     }
 
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+    private func cell(in collectionView: UICollectionView, at indexPath: IndexPath) -> UICollectionViewCell {
         let item = sections[indexPath.section].items[indexPath.item]
 
         switch item.kind {
@@ -225,9 +241,9 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         }
     }
 
-    func collectionView(
-        _ collectionView: UICollectionView,
-        viewForSupplementaryElementOfKind kind: String,
+    private func supplementaryView(
+        in collectionView: UICollectionView,
+        ofKind kind: String,
         at indexPath: IndexPath
     ) -> UICollectionReusableView {
         if kind == Self.serverHeaderKind {
@@ -272,25 +288,11 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
     }
 
     func collectionView(_ collectionView: UICollectionView, canFocusItemAt indexPath: IndexPath) -> Bool {
-        switch sections[indexPath.section].items[indexPath.item].kind {
-        case .openLibrary, .media:
-            return true
-        case .manageServer, .refresh:
-            return false
-        }
+        sections[indexPath.section].items[indexPath.item].kind.isTile
     }
 
     func indexPathForPreferredFocusedView(in collectionView: UICollectionView) -> IndexPath? {
-        guard let targetItemID = preferredFocusItemID else { return nil }
-
-        for (sectionIndex, section) in sections.enumerated() {
-            if let itemIndex = section.items.firstIndex(where: { $0.id == targetItemID }) {
-                return IndexPath(item: itemIndex, section: sectionIndex)
-            }
-        }
-
-        preferredFocusItemID = nil
-        return nil
+        lastFocusedItemID.flatMap { dataSource.indexPath(for: $0) }
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -318,11 +320,15 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
               sections.indices.contains(indexPath.section),
               sections[indexPath.section].items.indices.contains(indexPath.item)
         else {
+            if let nextView = context.nextFocusedView, nextView.isDescendant(of: view) {
+                lastFocusedItemID = nil
+            }
             return
         }
 
-        preferredFocusItemID = nil
-        light.light(leadArtworkURL(in: sections[indexPath.section], focusing: indexPath.item))
+        let section = sections[indexPath.section]
+        lastFocusedItemID = section.items[indexPath.item].kind.isTile ? section.itemIDs[indexPath.item] : nil
+        light.light(leadArtworkURL(in: section, focusing: indexPath.item))
     }
 
     private func leadArtworkURL(in section: LibrariesSection, focusing index: Int) -> URL? {
@@ -458,7 +464,8 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
                 iconName: "square.grid.2x2"
             )
 
-            let mediaItems = shelf.previewItems.map { item in
+            var seenItemIDs = Set<String>()
+            let mediaItems = shelf.previewItems.filter { seenItemIDs.insert($0.id).inserted }.map { item in
                 LibrariesItem(
                     id: item.id,
                     title: item.title,
@@ -575,29 +582,6 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         }
     }
 
-    private func reloadDataPreservingScrollPosition(_ shouldPreserveScrollPosition: Bool) {
-        let contentOffset = collectionView.contentOffset
-
-        UIView.performWithoutAnimation {
-            collectionView.reloadData()
-            collectionView.layoutIfNeeded()
-        }
-
-        guard shouldPreserveScrollPosition else { return }
-
-        let minOffsetY = -collectionView.adjustedContentInset.top
-        let maxOffsetY = max(
-            collectionView.contentSize.height - collectionView.bounds.height + collectionView.adjustedContentInset.bottom,
-            minOffsetY
-        )
-        let restoredOffset = CGPoint(
-            x: contentOffset.x,
-            y: min(max(contentOffset.y, minOffsetY), maxOffsetY)
-        )
-
-        collectionView.setContentOffset(restoredOffset, animated: false)
-    }
-
     private func indexPath(for focusedView: UIView?) -> IndexPath? {
         var view = focusedView
 
@@ -646,86 +630,58 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
         return true
     }
 
-    private func rebuildSectionsPreservingScrollPosition(preferredFocusItemID: String? = nil) {
-        let previousReloadKey = reloadKey(for: sections)
+    private func rebuildSections() {
+        let previousSections = sections
         let nextSections = makeSections(from: server)
-        let nextReloadKey = reloadKey(for: nextSections)
-        let changedSectionIndexes = changedLibrarySectionIndexes(
-            from: previousReloadKey,
-            to: nextReloadKey
-        )
+        guard previousSections != nextSections else { return }
 
+        let focusItemID = replacementFocusItemID(from: previousSections, to: nextSections)
+        lastFocusedItemID = focusItemID
         sections = nextSections
 
-        guard isViewLoaded else { return }
-
-        if previousReloadKey == nextReloadKey {
-            reconfigureVisibleLibraryCells()
-            requestPreferredFocusUpdateIfNeeded()
-            return
+        var snapshot = makeSnapshot()
+        let previousSectionsByID = Dictionary(uniqueKeysWithValues: previousSections.map { ($0.id, $0) })
+        for section in nextSections {
+            guard let previous = previousSectionsByID[section.id], previous != section else { continue }
+            let isEmptyMessageStale = previous.itemIDs == section.itemIDs && previous.emptyMessage != section.emptyMessage
+            if previous.title != section.title || previous.kind != section.kind || isEmptyMessageStale {
+                snapshot.reloadSections([section.id])
+            } else {
+                let previousItems = Set(previous.items)
+                let previousItemIDs = Set(previous.itemIDs)
+                snapshot.reconfigureItems(zip(section.items, section.itemIDs).compactMap { item, id in
+                    previousItemIDs.contains(id) && !previousItems.contains(item) ? id : nil
+                })
+            }
         }
 
-        self.preferredFocusItemID = preferredFocusItemID ?? focusedItemID()
-        if let changedSectionIndexes {
-            reloadSectionsPreservingScrollPosition(changedSectionIndexes)
-        } else {
-            reloadDataPreservingScrollPosition(true)
-        }
-        requestPreferredFocusUpdateIfNeeded()
-    }
+        dataSource.apply(snapshot, animatingDifferences: view.window != nil)
 
-    private func requestPreferredFocusUpdateIfNeeded() {
-        guard preferredFocusItemID != nil else { return }
+        guard let focusItemID else { return }
+        lastFocusedItemID = focusItemID
         collectionView.setNeedsFocusUpdate()
         collectionView.updateFocusIfNeeded()
     }
 
-    private func reconfigureVisibleLibraryCells() {
-        for indexPath in collectionView.indexPathsForVisibleItems {
-            guard sections.indices.contains(indexPath.section),
-                  sections[indexPath.section].items.indices.contains(indexPath.item)
-            else {
-                continue
-            }
-
-            let item = sections[indexPath.section].items[indexPath.item]
-            guard let cell = collectionView.cellForItem(at: indexPath) as? PosterCell else { continue }
-            configure(cell, with: item)
-        }
-    }
-
-    private func changedLibrarySectionIndexes(
-        from previous: [LibrariesSectionReloadKey],
-        to next: [LibrariesSectionReloadKey]
-    ) -> IndexSet? {
-        guard previous.count == next.count else { return nil }
-        guard zip(previous, next).allSatisfy({
-            $0.0.id == $0.1.id && $0.0.kind == $0.1.kind
-        }) else {
+    private func replacementFocusItemID(
+        from previous: [LibrariesSection],
+        to next: [LibrariesSection]
+    ) -> LibrariesItemID? {
+        guard let lastFocusedItemID,
+              let previousSectionIndex = previous.firstIndex(where: { $0.id == lastFocusedItemID.sectionID }),
+              let previousItemIndex = previous[previousSectionIndex].itemIDs.firstIndex(of: lastFocusedItemID)
+        else {
             return nil
         }
 
-        let changedIndexes = previous.indices.filter { previous[$0] != next[$0] }
-        guard changedIndexes.allSatisfy({
-            if case .library = next[$0].kind {
-                return true
-            }
-            return false
-        }) else {
-            return nil
+        guard let section = next.first(where: { $0.id == lastFocusedItemID.sectionID }) else {
+            let section = next[min(previousSectionIndex, next.count - 1)]
+            return section.items.first?.kind.isTile == true ? section.itemIDs.first : nil
         }
-        return IndexSet(changedIndexes)
-    }
-
-    private func reloadSectionsPreservingScrollPosition(_ sectionIndexes: IndexSet) {
-        guard !sectionIndexes.isEmpty else { return }
-        let contentOffset = collectionView.contentOffset
-
-        UIView.performWithoutAnimation {
-            collectionView.reloadSections(sectionIndexes)
-            collectionView.layoutIfNeeded()
+        if section.itemIDs.contains(lastFocusedItemID) {
+            return lastFocusedItemID
         }
-        collectionView.setContentOffset(contentOffset, animated: false)
+        return section.itemIDs[min(previousItemIndex, section.itemIDs.count - 1)]
     }
 
     private func reconfigureRefreshCell() {
@@ -741,37 +697,6 @@ private final class LibrariesCollectionViewController: UIViewController, UIColle
             cell.update(isRefreshing: isRefreshing, isEnabled: !isOffline)
         }
     }
-
-    private func focusedItemID() -> String? {
-        guard let cell = collectionView.visibleCells.first(where: \.isFocused),
-              let indexPath = collectionView.indexPath(for: cell),
-              sections.indices.contains(indexPath.section),
-              sections[indexPath.section].items.indices.contains(indexPath.item)
-        else {
-            return nil
-        }
-
-        return sections[indexPath.section].items[indexPath.item].id
-    }
-
-    private func reloadKey(for sections: [LibrariesSection]) -> [LibrariesSectionReloadKey] {
-        sections.map { section in
-            LibrariesSectionReloadKey(
-                id: section.id,
-                kind: section.kind,
-                itemKeys: section.items.map {
-                    LibrariesItemReloadKey(
-                        id: $0.id,
-                        artworkURL: $0.artworkURL,
-                        route: $0.route,
-                        style: $0.style,
-                        kind: $0.kind,
-                        iconName: $0.iconName
-                    )
-                }
-            )
-        }
-    }
 }
 
 private struct LibrariesSection: Hashable {
@@ -780,6 +705,15 @@ private struct LibrariesSection: Hashable {
     let kind: LibrariesSectionKind
     let items: [LibrariesItem]
     let emptyMessage: String?
+
+    var itemIDs: [LibrariesItemID] {
+        items.map { LibrariesItemID(sectionID: id, itemID: $0.id) }
+    }
+}
+
+private nonisolated struct LibrariesItemID: Hashable {
+    let sectionID: String
+    let itemID: String
 }
 
 private enum LibrariesSectionKind: Hashable {
@@ -806,21 +740,10 @@ private enum LibrariesItemKind: Hashable {
     case media
     case manageServer
     case refresh
-}
 
-private struct LibrariesSectionReloadKey: Equatable {
-    let id: String
-    let kind: LibrariesSectionKind
-    let itemKeys: [LibrariesItemReloadKey]
-}
-
-private struct LibrariesItemReloadKey: Equatable {
-    let id: String
-    let artworkURL: URL?
-    let route: AppRoute?
-    let style: MediaArtworkStyle
-    let kind: LibrariesItemKind
-    let iconName: String?
+    var isTile: Bool {
+        self == .openLibrary || self == .media
+    }
 }
 
 private final class LibrariesActionCell: UICollectionViewCell {
