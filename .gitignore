@@ -5,6 +5,7 @@
 !/tmp/pids/
 !/tmp/pids/.keep
 .byebug_history
+.DS_Store
 .yarn-integrity
 .bundle/
 /.build
@@ -49,3 +50,8 @@ website/dist
 website/.astro
 website/.wrangler
 website/wrangler.json
+.mise.local.toml
+.swiftpm/
+DerivedData/
+*.xcscmblueprint
+*.xcuserstate
